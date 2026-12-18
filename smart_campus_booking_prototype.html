@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Campus Booking</title>
+<style>
+:root{--navy:#14213d;--blue:#2563eb;--pale:#eef4ff;--ink:#172033;--muted:#667085;--line:#e5eaf2;--green:#15803d;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+header{background:linear-gradient(120deg,#14213d,#2457a7);color:white;padding:28px 18px;text-align:center}
+header h1{margin:0 0 8px;font-size:clamp(24px,5vw,34px)}header p{margin:0;color:#dbeafe}
+main{max-width:920px;margin:24px auto;padding:0 14px 36px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px}
+button{border:0;border-radius:10px;padding:12px 14px;font-weight:700;cursor:pointer}
+.tab{background:white;color:#344054;border:1px solid var(--line)}.tab.active{background:var(--blue);color:white}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 8px 24px #15294b0a}
+h2{margin:0 0 16px;font-size:21px}.muted{color:var(--muted);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.facility,.slot,.booking{border:1px solid var(--line);border-radius:12px;padding:15px;background:#fff}
+.facility strong{display:block;margin-bottom:5px}.slot{background:var(--pale)}
+form{display:grid;gap:14px;max-width:560px}label{font-size:14px;font-weight:700;display:grid;gap:7px}
+input,select{width:100%;padding:12px;border:1px solid #cfd7e5;border-radius:9px;font:inherit;background:white}
+.primary{background:var(--blue);color:white}.danger{background:#fff1f0;color:var(--red);border:1px solid #ffd2cc}
+.notice{padding:12px 14px;border-radius:10px;margin:12px 0;font-size:14px;display:none}.success{display:block;background:#ecfdf3;color:var(--green)}.error{display:block;background:#fff1f0;color:var(--red)}
+.booking{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:10px 0}.booking p{margin:5px 0;color:var(--muted);font-size:14px}
+.empty{padding:25px;text-align:center;color:var(--muted);background:#f8fafc;border-radius:12px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}
+@media(max-width:560px){.tabs{grid-template-columns:repeat(2,1fr)}.panel{padding:16px}.booking{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header><h1>🏫 Smart Campus Booking</h1><p>Simple facility reservation prototype</p></header>
+<main>
+<nav class="tabs" aria-label="Main menu">
+<button class="tab active" data-page="facilities">Facilities</button>
+<button class="tab" data-page="slots">Time Slots</button>
+<button class="tab" data-page="book">Book Facility</button>
+<button class="tab" data-page="bookings">My Bookings</button>
+</nav>
+<section class="panel" id="content"></section>
+<footer>Smart Campus Booking • Student project prototype</footer>
+</main>
+<script>
+const facilities=["Seminar Hall","Computer Lab","Classroom","Auditorium"];
+const slots=[{id:1,label:"9 AM – 11 AM"},{id:2,label:"11 AM – 1 PM"},{id:3,label:"2 PM – 4 PM"}];
+let bookings=JSON.parse(localStorage.getItem("campusBookings")||"[]");
+let page="facilities";
+const content=document.getElementById("content");
+function save(){localStorage.setItem("campusBookings",JSON.stringify(bookings))}
+function show(p){page=p;document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.page===p));render()}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>show(b.dataset.page)));
+function render(){
+ if(page==="facilities"){content.innerHTML=`<h2>Campus Facilities</h2><p class="muted">Choose from the facilities available for reservation.</p><div class="grid">${facilities.map((f,i)=>`<div class="facility"><strong>${i+1}. ${f}</strong><span class="muted">Available for booking</span></div>`).join("")}</div>`}
+ if(page==="slots"){content.innerHTML=`<h2>Available Time Slots</h2><p class="muted">Select one of these time windows while booking.</p><div class="grid">${slots.map(s=>`<div class="slot"><strong>Slot ${s.id}</strong><p>${s.label}</p></div>`).join("")}</div>`}
+ if(page==="book"){content.innerHTML=`<h2>Book a Facility</h2><p class="muted">Enter your details. A facility can only be booked once for the same date and slot.</p><div id="message" class="notice"></div><form id="bookingForm"><label>Student name<input id="student" maxlength="49" placeholder="Enter your name" required></label><label>Facility<select id="facility">${facilities.map((f,i)=>`<option value="${i}">${f}</option>`).join("")}</select></label><label>Date<input id="date" type="date" required></label><label>Time slot<select id="slot">${slots.map(s=>`<option value="${s.id}">${s.label}</option>`).join("")}</select></label><button class="primary" type="submit">Confirm Booking</button></form>`;
+ const dateInput=document.getElementById("date");dateInput.min=new Date().toISOString().slice(0,10);
+ document.getElementById("bookingForm").addEventListener("submit",e=>{e.preventDefault();const student=document.getElementById("student").value.trim(),facility=facilities[+document.getElementById("facility").value],date=dateInput.value,slot=+document.getElementById("slot").value;const msg=document.getElementById("message");if(!student||!date){msg.className="notice error";msg.textContent="Please complete all fields.";return}if(bookings.some(b=>b.facility===facility&&b.date===date&&b.slot===slot)){msg.className="notice error";msg.textContent="Sorry! This facility is already booked for that date and time.";return}const id=Date.now();bookings.push({id,student,facility,date,slot});save();msg.className="notice success";msg.textContent="Booking successful! Your reservation has been confirmed.";e.target.reset();dateInput.min=new Date().toISOString().slice(0,10)});
+ }
+ if(page==="bookings"){content.innerHTML=`<h2>Confirmed Bookings</h2>${bookings.length?bookings.map((b,i)=>`<div class="booking"><div><strong>Booking ${i+1} • ${escapeHtml(b.student)}</strong><p>${escapeHtml(b.facility)} · ${escapeHtml(b.date)} · ${slots.find(s=>s.id===b.slot)?.label||"Slot "+b.slot}</p></div><button class="danger" onclick="cancelBooking(${b.id})">Cancel</button></div>`).join(""):'<div class="empty">No bookings found yet.</div>'}`}
+}
+function cancelBooking(id){if(confirm("Cancel this booking?")){bookings=bookings.filter(b=>b.id!==id);save();render()}}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+render();
+</script>
+</body>
+</html>
